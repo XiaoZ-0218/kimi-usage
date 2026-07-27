@@ -49,7 +49,7 @@ export class StatusBarManager {
     return iconName ? `$(${iconName}) ` : '';
   }
 
-  private getPctValue(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'monthly'): number {
+  private getPctValue(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'bonus'): number {
     const modes = getDisplayModeConfig();
     let mode: 'remaining' | 'used';
     switch (type) {
@@ -59,15 +59,15 @@ export class StatusBarManager {
       case 'weekly':
         mode = modes.weekly;
         break;
-      case 'monthly':
-        mode = modes.monthly;
+      case 'bonus':
+        mode = modes.bonus;
         break;
     }
     const { pct } = getDisplayValue(snapshot, type, mode);
     return pct;
   }
 
-  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'monthly'): string {
+  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'bonus'): string {
     return `${this.getPctValue(snapshot, type)}%`;
   }
 
@@ -121,7 +121,7 @@ export class StatusBarManager {
     const modes = getDisplayModeConfig();
     const window5h = getDisplayValue(snapshot, '5h', modes.window5h);
     const weekly = getDisplayValue(snapshot, 'weekly', modes.weekly);
-    const monthly = getDisplayValue(snapshot, 'monthly', modes.monthly);
+    const bonus = getDisplayValue(snapshot, 'bonus', modes.bonus);
 
     // ── 进度条：▰ / ▱ ──
     const BAR_W = 16;
@@ -173,8 +173,8 @@ export class StatusBarManager {
     content += renderCard('本周额度', weekly.pct, weekly.value, snapshot.weeklyLimit, resetWeekly, '#dcdcaa');
 
     // ── 赠送额度卡片 ──
-    if (snapshot.monthlyLimit > 0) {
-      content += renderCard('赠送额度', monthly.pct, monthly.value, snapshot.monthlyLimit, '', '#c586c0');
+    if (snapshot.bonusLimit > 0) {
+      content += renderCard('赠送额度', bonus.pct, bonus.value, snapshot.bonusLimit, '', '#c586c0');
     }
 
     content += `\n---\n\n`;

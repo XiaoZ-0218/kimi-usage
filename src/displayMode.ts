@@ -6,7 +6,7 @@ export type DisplayMode = 'remaining' | 'used';
 export interface DisplayModeConfig {
   window5h: DisplayMode;
   weekly: DisplayMode;
-  monthly: DisplayMode;
+  bonus: DisplayMode;
 }
 
 export function getDisplayModeConfig(): DisplayModeConfig {
@@ -14,7 +14,7 @@ export function getDisplayModeConfig(): DisplayModeConfig {
   return {
     window5h: cfg.get<DisplayMode>('displayModeWindow5h', 'remaining'),
     weekly: cfg.get<DisplayMode>('displayModeWeekly', 'remaining'),
-    monthly: cfg.get<DisplayMode>('displayModeBonus', 'remaining'),
+    bonus: cfg.get<DisplayMode>('displayModeBonus', 'remaining'),
   };
 }
 
@@ -26,7 +26,7 @@ export interface DisplayValue {
 
 export function getDisplayValue(
   snapshot: UsageSnapshot,
-  type: '5h' | 'weekly' | 'monthly',
+  type: '5h' | 'weekly' | 'bonus',
   mode: DisplayMode
 ): DisplayValue {
   let remaining: number;
@@ -40,9 +40,9 @@ export function getDisplayValue(
       remaining = snapshot.weeklyRemaining;
       limit = snapshot.weeklyLimit;
       break;
-    case 'monthly':
-      remaining = snapshot.monthlyRemaining;
-      limit = snapshot.monthlyLimit;
+    case 'bonus':
+      remaining = snapshot.bonusRemaining;
+      limit = snapshot.bonusLimit;
       break;
   }
 

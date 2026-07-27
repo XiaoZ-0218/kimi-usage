@@ -6,8 +6,8 @@ export interface UsageSnapshot {
   window5hLimit: number;
   weeklyRemaining: number;
   weeklyLimit: number;
-  monthlyRemaining: number;
-  monthlyLimit: number;
+  bonusRemaining: number;
+  bonusLimit: number;
   concurrency?: number;
   concurrencyLimit?: number;
   window5hResetTime?: string;
@@ -99,8 +99,8 @@ export class KimiApiClient {
       window5hLimit: parseCount(fiveHourLimit.detail.limit),
       weeklyRemaining: parseCount(data.usage.remaining),
       weeklyLimit: parseCount(data.usage.limit),
-      monthlyRemaining: parseCount(data.totalQuota.remaining),
-      monthlyLimit: parseCount(data.totalQuota.limit),
+      bonusRemaining: parseCount(data.totalQuota.remaining),
+      bonusLimit: parseCount(data.totalQuota.limit),
       concurrency: data.parallel ? (data.parallel.details?.length || 1) : undefined,
       concurrencyLimit: data.parallel ? parseCount(data.parallel.limit) : undefined,
       window5hResetTime: fiveHourLimit.detail.resetTime,
@@ -122,8 +122,7 @@ export function generateMockSnapshot(): UsageSnapshot {
   const now = Date.now();
   const window5hRemaining = cfg.get<number>('mockWindow5hRemaining', 80);
   const weeklyRemaining = cfg.get<number>('mockWeeklyRemaining', 60);
-  // 赠送额度：新 key（mockBonusRemaining）优先，旧 key（mockMonthlyRemaining）作兼容回退
-  const monthlyRemaining = cfg.get<number>('mockBonusRemaining', 70);
+  const bonusRemaining = cfg.get<number>('mockBonusRemaining', 70);
   const concurrency = cfg.get<number>('mockConcurrency', 3);
   return {
     timestamp: now,
@@ -131,8 +130,8 @@ export function generateMockSnapshot(): UsageSnapshot {
     window5hRemaining,
     weeklyLimit: 100,
     weeklyRemaining,
-    monthlyLimit: 100,
-    monthlyRemaining,
+    bonusLimit: 100,
+    bonusRemaining,
     concurrency: concurrency > 0 ? concurrency : undefined,
     concurrencyLimit: 20,
     window5hResetTime: new Date(now + 5 * 60 * 60 * 1000).toISOString(),

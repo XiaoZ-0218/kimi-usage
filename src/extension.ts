@@ -130,6 +130,8 @@ async function setApiKey() {
 
   const apiKey = input.trim();
   await state.context.secrets.store(API_KEY_SECRET, apiKey);
+  // 同步更新到设置页面展示（仅用于显示状态，实际密钥存储在 secrets 中）
+  await vscode.workspace.getConfiguration('kimiUsage').update('apiKey', '••••••••' + apiKey.slice(-4), true);
   vscode.window.showInformationMessage('Kimi API Key 已保存');
   await refresh(false);
 }

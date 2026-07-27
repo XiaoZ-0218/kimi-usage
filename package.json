@@ -102,11 +102,6 @@
           "type": "boolean",
           "default": false,
           "description": "调试模式：在输出面板记录 API 请求与响应"
-        },
-        "kimiUsage.apiKey": {
-          "type": "string",
-          "default": "",
-          "description": "Kimi API Key（以 sk- 开头）。点击状态栏或在命令面板执行「设置 Kimi API Key」进行配置。API Key 安全存储在 VSCode 密钥库中，不会写入设置文件。"
         }
       }
     },

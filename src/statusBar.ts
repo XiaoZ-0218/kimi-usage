@@ -110,33 +110,90 @@ export class StatusBarManager {
   private buildTooltip(snapshot: UsageSnapshot | undefined): vscode.MarkdownString {
     const md = new vscode.MarkdownString();
     md.isTrusted = true;
+    md.supportHtml = true;
 
-    md.appendMarkdown('### Kimi Code 用量\n\n');
-
-    if (snapshot) {
-      const modes = getDisplayModeConfig();
-      const window5h = getDisplayValue(snapshot, '5h', modes.window5h);
-      const weekly = getDisplayValue(snapshot, 'weekly', modes.weekly);
-      const monthly = getDisplayValue(snapshot, 'monthly', modes.monthly);
-
-      md.appendMarkdown(`- **5h 滚动窗口**：${window5h.pct}% ${window5h.label}\n`);
-      md.appendMarkdown(`  - 重置时间：${formatResetTime(snapshot.window5hResetTime)}，还剩 ${formatCountdown(snapshot.window5hResetTime)}\n`);
-      md.appendMarkdown(`- **本周额度**：${weekly.pct}% ${weekly.label}\n`);
-      md.appendMarkdown(`  - 重置时间：${formatResetTime(snapshot.weeklyResetTime)}，还剩 ${formatCountdown(snapshot.weeklyResetTime)}\n`);
-      if (snapshot.monthlyLimit > 0) {
-        md.appendMarkdown(`- **赠送额度**：${monthly.pct}% ${monthly.label}\n`);
-      }
-      const concurrency = this.concurrencyText(snapshot);
-      if (concurrency) {
-        md.appendMarkdown(`- **实时并发**：${concurrency}\n`);
-      }
-    } else {
-      md.appendMarkdown('- 暂无用量数据\n');
+    if (!snapshot) {
+      md.appendMarkdown('### Kimi Code 用量\n\n- 暂无用量数据\n\n---\n\n');
+      md.appendMarkdown('[刷新](command:kimiUsage.refresh) · [设置 API Key](command:kimiUsage.setToken) · [打开控制台](command:kimiUsage.openConsole)');
+      return md;
     }
 
-    md.appendMarkdown('\n---\n');
-    md.appendMarkdown('[刷新](command:kimiUsage.refresh) · [设置 API Key](command:kimiUsage.setToken) · [打开控制台](command:kimiUsage.openConsole)');
+    const modes = getDisplayModeConfig();
+    const window5h = getDisplayValue(snapshot, '5h', modes.window5h);
+    const weekly = getDisplayValue(snapshot, 'weekly', modes.weekly);
+    const monthly = getDisplayValue(snapshot, 'monthly', modes.monthly);
 
+    // ── 进度条：▰ / ▱ ──
+    const BAR_W = 16;
+    const progressBar = (pct: number, color: string): string => {
+      const clamped = Math.max(0, Math.min(100, pct));
+      const filled = Math.round((clamped / 100) * BAR_W);
+      const empty = BAR_W - filled;
+      return `<span style="color:${color}">${'▰'.repeat(filled)}</span>` +
+             `<span style="opacity:0.3">${'▱'.repeat(empty)}</span>`;
+    };
+
+    // ── 百分比颜色：>=60 绿，>=30 黄，<30 红 ──
+    const pctBarColor = (pct: number): string => {
+      if (pct >= 60) { return '#3fb950'; }
+      if (pct >= 30) { return '#d29922'; }
+      return '#f85149';
+    };
+
+    // ── 渲染一张额度卡片 ──
+    const renderCard = (label: string, pct: number, remaining: number, limit: number, resetText: string, accent: string): string => {
+      const color = pctBarColor(pct);
+      const remainingText = limit > 0
+        ? `<span style="opacity:0.7">${remaining}/${limit} ${window5h.label}</span>`
+        : '';
+      return `<table width="100%" cellspacing="0" cellpadding="0">` +
+        `<tr><td align="left" style="padding:6px 6px 2px 6px"><span style="color:${accent}">▍</span> <strong>${label}</strong> <span style="opacity:0.5">·</span> ${remainingText} <span style="opacity:0.5">·</span> <span style="opacity:0.7">${resetText}</span></td></tr>` +
+        `<tr><td align="left" style="padding:0px 6px 6px 6px;font-family:Consolas,Menlo,monospace">${progressBar(pct, color)}&nbsp;&nbsp;<span style="color:${color}"><strong>${pct}%</strong></span></td></tr>` +
+        `</table>`;
+    };
+
+    // ── 标题行 ──
+    const now = new Date().toLocaleString('zh-CN', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    let content = '';
+    content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+    content += `<td align="left"><strong>KIMI · 配额面板</strong></td>`;
+    content += `<td align="right" style="opacity:0.55">更新于 ${now}</td>`;
+    content += `</tr></table>\n\n---\n\n`;
+
+    // ── 5h 滚动窗口卡片 ──
+    const reset5h = snapshot.window5hResetTime
+      ? `${formatCountdown(snapshot.window5hResetTime)} 后重置`
+      : '';
+    content += renderCard('5h 滚动窗口', window5h.pct, window5h.value, snapshot.window5hLimit, reset5h, '#9cdcfe');
+
+    // ── 本周额度卡片 ──
+    const resetWeekly = snapshot.weeklyResetTime
+      ? `${formatCountdown(snapshot.weeklyResetTime)} 后重置`
+      : '';
+    content += renderCard('本周额度', weekly.pct, weekly.value, snapshot.weeklyLimit, resetWeekly, '#dcdcaa');
+
+    // ── 赠送额度卡片 ──
+    if (snapshot.monthlyLimit > 0) {
+      content += renderCard('赠送额度', monthly.pct, monthly.value, snapshot.monthlyLimit, '', '#c586c0');
+    }
+
+    content += `\n---\n\n`;
+
+    // ── 并发信息 ──
+    const concurrency = this.concurrencyText(snapshot);
+    if (concurrency) {
+      content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+      content += `<td align="left"><span style="color:#4ec9b0">▍</span> <strong>实时并发</strong> <span style="opacity:0.5">·</span> ${concurrency}</td>`;
+      content += `</tr></table>\n\n---\n\n`;
+    }
+
+    // ── Footer ──
+    content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+    content += `<td align="right" style="opacity:0.55">`;
+    content += `[刷新](command:kimiUsage.refresh) · [设置 API Key](command:kimiUsage.setToken) · [打开控制台](command:kimiUsage.openConsole)`;
+    content += `</td></tr></table>`;
+
+    md.appendMarkdown(content);
     return md;
   }
 }

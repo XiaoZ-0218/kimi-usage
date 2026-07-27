@@ -49,26 +49,14 @@ export class StatusBarManager {
     return iconName ? `$(${iconName}) ` : '';
   }
 
-  private getPctValue(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'bonus'): number {
+  private getDisplay(snapshot: UsageSnapshot, type: '5h' | 'weekly') {
     const modes = getDisplayModeConfig();
-    let mode: 'remaining' | 'used';
-    switch (type) {
-      case '5h':
-        mode = modes.window5h;
-        break;
-      case 'weekly':
-        mode = modes.weekly;
-        break;
-      case 'bonus':
-        mode = modes.bonus;
-        break;
-    }
-    const { pct } = getDisplayValue(snapshot, type, mode);
-    return pct;
+    const mode = type === '5h' ? modes.window5h : modes.weekly;
+    return getDisplayValue(snapshot, type, mode);
   }
 
-  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'bonus'): string {
-    return `${this.getPctValue(snapshot, type)}%`;
+  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly'): string {
+    return `${this.getDisplay(snapshot, type).pct}%`;
   }
 
   /** 根据百分比返回文字颜色：>=50 绿，20-50 黄，<20 红 */
@@ -97,14 +85,26 @@ export class StatusBarManager {
     const concurrency = (snapshot.concurrency !== undefined && snapshot.concurrency > 1) ? this.concurrencyText(snapshot) : '';
     const concurrencyText = concurrency ? ` · 并发 ${concurrency}` : '';
 
-    const pct5h = this.getPctValue(snapshot, '5h');
-    const pctWeekly = this.getPctValue(snapshot, 'weekly');
+    const display5h = this.getDisplay(snapshot, '5h');
+    const displayWeekly = this.getDisplay(snapshot, 'weekly');
 
-    this.item.text = `${icon}KIMI · 5h ${this.pctText(snapshot, '5h')} · 本周 ${this.pctText(snapshot, 'weekly')}${concurrencyText}`;
+    // 拼接状态栏文本：被 hidden 的额度整体跳过（含前面的 `·` 分隔符）
+    const parts: string[] = ['KIMI'];
+    if (!display5h.hidden) { parts.push(`5h ${display5h.pct}%`); }
+    if (!displayWeekly.hidden) { parts.push(`本周 ${displayWeekly.pct}%`); }
+    this.item.text = `${icon}${parts.join(' · ')}${concurrencyText}`;
+
     this.item.tooltip = this.buildTooltip(snapshot);
     this.item.command = this.hasToken ? 'kimiUsage.openSettings' : 'kimiUsage.setToken';
-    this.item.color = StatusBarManager.pctColor(pct5h);
-    this.item.backgroundColor = StatusBarManager.pctBgColor(pctWeekly);
+    // 颜色始终基于"剩余"百分比，与显示模式无关；隐藏项用另一可见项回退
+    const colorPct = !display5h.hidden ? display5h.remainingPct
+                   : !displayWeekly.hidden ? displayWeekly.remainingPct
+                   : undefined;
+    this.item.color = colorPct === undefined ? undefined : StatusBarManager.pctColor(colorPct);
+    const bgPct = !displayWeekly.hidden ? displayWeekly.remainingPct
+                : !display5h.hidden ? display5h.remainingPct
+                : undefined;
+    this.item.backgroundColor = bgPct === undefined ? undefined : StatusBarManager.pctBgColor(bgPct);
   }
 
   private buildTooltip(snapshot: UsageSnapshot | undefined): vscode.MarkdownString {
@@ -118,10 +118,9 @@ export class StatusBarManager {
       return md;
     }
 
-    const modes = getDisplayModeConfig();
-    const window5h = getDisplayValue(snapshot, '5h', modes.window5h);
-    const weekly = getDisplayValue(snapshot, 'weekly', modes.weekly);
-    const bonus = getDisplayValue(snapshot, 'bonus', modes.bonus);
+    // Tooltip 始终按"剩余"显示，不受 displayMode 配置影响
+    const window5h = getDisplayValue(snapshot, '5h', 'remaining');
+    const weekly = getDisplayValue(snapshot, 'weekly', 'remaining');
 
     // ── 进度条：▰ / ▱ ──
     const BAR_W = 16;
@@ -171,11 +170,6 @@ export class StatusBarManager {
       ? `${formatCountdown(snapshot.weeklyResetTime)} 后重置`
       : '';
     content += renderCard('本周额度', weekly.pct, weekly.value, snapshot.weeklyLimit, resetWeekly, '#dcdcaa');
-
-    // ── 赠送额度卡片 ──
-    if (snapshot.bonusLimit > 0) {
-      content += renderCard('赠送额度', bonus.pct, bonus.value, snapshot.bonusLimit, '', '#c586c0');
-    }
 
     content += `\n---\n\n`;
 

@@ -1,12 +1,11 @@
 import * as vscode from 'vscode';
 import type { UsageSnapshot } from './kimiApi';
 
-export type DisplayMode = 'remaining' | 'used';
+export type DisplayMode = 'remaining' | 'used' | 'hidden';
 
 export interface DisplayModeConfig {
   window5h: DisplayMode;
   weekly: DisplayMode;
-  bonus: DisplayMode;
 }
 
 export function getDisplayModeConfig(): DisplayModeConfig {
@@ -14,7 +13,6 @@ export function getDisplayModeConfig(): DisplayModeConfig {
   return {
     window5h: cfg.get<DisplayMode>('displayModeWindow5h', 'remaining'),
     weekly: cfg.get<DisplayMode>('displayModeWeekly', 'remaining'),
-    bonus: cfg.get<DisplayMode>('displayModeBonus', 'remaining'),
   };
 }
 
@@ -22,11 +20,14 @@ export interface DisplayValue {
   value: number;
   pct: number;
   label: string;
+  hidden: boolean;
+  /** 始终基于"剩余"的百分比，配色专用（与 mode 无关） */
+  remainingPct: number;
 }
 
 export function getDisplayValue(
   snapshot: UsageSnapshot,
-  type: '5h' | 'weekly' | 'bonus',
+  type: '5h' | 'weekly',
   mode: DisplayMode
 ): DisplayValue {
   let remaining: number;
@@ -40,20 +41,25 @@ export function getDisplayValue(
       remaining = snapshot.weeklyRemaining;
       limit = snapshot.weeklyLimit;
       break;
-    case 'bonus':
-      remaining = snapshot.bonusRemaining;
-      limit = snapshot.bonusLimit;
-      break;
+  }
+
+  // 始终计算基于"剩余"的百分比（mode 无关），供状态栏配色使用
+  const remainingPct = limit > 0
+    ? Math.round((remaining / limit) * 100)
+    : 0;
+
+  if (mode === 'hidden') {
+    return { value: 0, pct: 0, label: '隐藏', hidden: true, remainingPct };
   }
 
   if (!limit) {
-    return { value: 0, pct: 0, label: mode === 'used' ? '已使用' : '剩余' };
+    return { value: 0, pct: 0, label: mode === 'used' ? '已使用' : '剩余', hidden: false, remainingPct: 0 };
   }
 
   if (mode === 'used') {
     const used = Math.max(0, limit - remaining);
-    return { value: used, pct: Math.round((used / limit) * 100), label: '已使用' };
+    return { value: used, pct: Math.round((used / limit) * 100), label: '已使用', hidden: false, remainingPct };
   }
 
-  return { value: remaining, pct: Math.round((remaining / limit) * 100), label: '剩余' };
+  return { value: remaining, pct: Math.round((remaining / limit) * 100), label: '剩余', hidden: false, remainingPct };
 }

@@ -2,7 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+- `kimiUsage.displayModeWindow5h` 与 `kimiUsage.displayModeWeekly` 新增 `hidden` 选项，可单独隐藏该项在状态栏的显示（tooltip 仍按"剩余"展示）。
+
+### Removed
+- 彻底移除赠送额度相关代码与配置（该字段已不再使用）：
+  - 删除 `UsageSnapshot` 中的 `bonusRemaining` / `bonusLimit` 字段。
+  - 删除配置项 `kimiUsage.displayModeBonus` 与 `kimiUsage.mockBonusRemaining`。
+  - 状态栏文本与 tooltip 不再渲染赠送额度卡片。
+  - 旧 `settings.json` 中的 `*Bonus*` 配置将被忽略，请手动清理。
+
 ### Changed
+- 状态栏文本改为动态拼接：当某项被设为 `hidden` 时自动跳过该项及其前后的 `·` 分隔符；颜色/背景色在原项隐藏时回退到另一可见项。
 - **完全迁移**：彻底移除赠送额度旧配置项 `kimiUsage.displayModeMonthly` 与 `kimiUsage.mockMonthlyRemaining`，代码 fallback 也已删除。
   - 仅使用 `kimiUsage.displayModeBonus` 与 `kimiUsage.mockBonusRemaining`。
   - 用户旧 settings.json 中的 `*Monthly*` 配置将被忽略，请手动改名为 `*Bonus*`（VSCode 会保留未知 key）。

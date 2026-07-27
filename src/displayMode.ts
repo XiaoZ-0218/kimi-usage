@@ -11,13 +11,10 @@ export interface DisplayModeConfig {
 
 export function getDisplayModeConfig(): DisplayModeConfig {
   const cfg = vscode.workspace.getConfiguration('kimiUsage');
-  // 赠送额度：新 key（displayModeBonus）优先，旧 key（displayModeMonthly）作兼容回退
-  const bonusMode = cfg.get<DisplayMode>('displayModeBonus')
-    ?? cfg.get<DisplayMode>('displayModeMonthly', 'remaining');
   return {
     window5h: cfg.get<DisplayMode>('displayModeWindow5h', 'remaining'),
     weekly: cfg.get<DisplayMode>('displayModeWeekly', 'remaining'),
-    monthly: bonusMode,
+    monthly: cfg.get<DisplayMode>('displayModeBonus', 'remaining'),
   };
 }
 

@@ -79,13 +79,6 @@
           "order": 3,
           "description": "赠送额度显示模式：remaining（剩余百分比）/ used（已使用百分比）"
         },
-        "kimiUsage.displayModeMonthly": {
-          "type": "string",
-          "enum": ["remaining", "used"],
-          "default": "remaining",
-          "order": 99,
-          "markdownDeprecation": "已重命名为 `#kimiUsage.displayModeBonus#`。此配置项仅作兼容保留，后续版本将移除，请尽快迁移。"
-        },
         "kimiUsage.statusBarIcon": {
           "type": "string",
           "default": "sparkle",
@@ -120,7 +113,7 @@
           "maximum": 100,
           "order": 8,
           "tags": ["experimental"],
-          "markdownDescription": "Mock 模式：5h 滚动窗口剩余百分比（0-100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
+          "markdownDescription": "**Mock 模式 · 5h 窗口剩余**：模拟 5h 滚动窗口的剩余百分比（0–100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
         },
         "kimiUsage.mockWeeklyRemaining": {
           "type": "number",
@@ -129,7 +122,7 @@
           "maximum": 100,
           "order": 9,
           "tags": ["experimental"],
-          "markdownDescription": "Mock 模式：本周额度剩余百分比（0-100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
+          "markdownDescription": "**Mock 模式 · 本周额度剩余**：模拟本周额度的剩余百分比（0–100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
         },
         "kimiUsage.mockBonusRemaining": {
           "type": "number",
@@ -138,16 +131,7 @@
           "maximum": 100,
           "order": 10,
           "tags": ["experimental"],
-          "markdownDescription": "Mock 模式：赠送额度剩余百分比（0-100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
-        },
-        "kimiUsage.mockMonthlyRemaining": {
-          "type": "number",
-          "default": 70,
-          "minimum": 0,
-          "maximum": 100,
-          "order": 99,
-          "tags": ["experimental"],
-          "markdownDeprecation": "已重命名为 `#kimiUsage.mockBonusRemaining#`。此配置项仅作兼容保留，后续版本将移除，请尽快迁移。"
+          "markdownDescription": "**Mock 模式 · 赠送额度剩余**：模拟赠送额度的剩余百分比（0–100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
         },
         "kimiUsage.mockConcurrency": {
           "type": "number",
@@ -156,12 +140,13 @@
           "maximum": 100,
           "order": 11,
           "tags": ["experimental"],
-          "markdownDescription": "Mock 模式：实时并发数（0 表示不显示）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
+          "markdownDescription": "**Mock 模式 · 实时并发数**：模拟显示的并发数（`0` 表示不显示）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
         },
         "kimiUsage.debugMode": {
           "type": "boolean",
           "default": false,
           "order": 12,
+          "tags": ["experimental"],
           "markdownDescription": "**调试模式**：开启后在输出面板记录 API 请求与响应，并启用 Mock 模式（一般无需开启）。\n\n执行命令 `Kimi Usage: 打开 Kimi 调试输出` 可查看输出面板。"
         }
       }

@@ -117,7 +117,10 @@ vsce package        # 生成 .vsix 文件
 | `kimiUsage.displayModeWindow5h` | string | `remaining` | 5h 窗口显示模式：remaining / used |
 | `kimiUsage.displayModeWeekly` | string | `remaining` | 本周额度显示模式：remaining / used |
 | `kimiUsage.displayModeBonus` | string | `remaining` | 赠送额度显示模式：remaining / used |
-| `kimiUsage.displayModeMonthly` | string | — | **已废弃**：由 `displayModeBonus` 替代，仅作兼容保留 |
+| `kimiUsage.mockWindow5hRemaining` | number | `80` | Mock 模式：5h 滚动窗口剩余百分比（0-100） |
+| `kimiUsage.mockWeeklyRemaining` | number | `60` | Mock 模式：本周额度剩余百分比（0-100） |
+| `kimiUsage.mockBonusRemaining` | number | `70` | Mock 模式：赠送额度剩余百分比（0-100） |
+| `kimiUsage.mockConcurrency` | number | `3` | Mock 模式：实时并发数（0 表示不显示） |
 
 ## 发布流程
 

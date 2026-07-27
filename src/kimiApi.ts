@@ -123,8 +123,7 @@ export function generateMockSnapshot(): UsageSnapshot {
   const window5hRemaining = cfg.get<number>('mockWindow5hRemaining', 80);
   const weeklyRemaining = cfg.get<number>('mockWeeklyRemaining', 60);
   // 赠送额度：新 key（mockBonusRemaining）优先，旧 key（mockMonthlyRemaining）作兼容回退
-  const monthlyRemaining = cfg.get<number>('mockBonusRemaining')
-    ?? cfg.get<number>('mockMonthlyRemaining', 70);
+  const monthlyRemaining = cfg.get<number>('mockBonusRemaining', 70);
   const concurrency = cfg.get<number>('mockConcurrency', 3);
   return {
     timestamp: now,

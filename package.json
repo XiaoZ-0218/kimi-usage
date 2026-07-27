@@ -96,7 +96,35 @@
         "kimiUsage.mockMode": {
           "type": "boolean",
           "default": false,
-          "description": "Mock 模式：不调用真实 API，使用模拟数据"
+          "description": "Mock 模式：不调用真实 API，使用模拟数据（仅在 debugMode 开启时生效）"
+        },
+        "kimiUsage.mockWindow5hRemaining": {
+          "type": "number",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Mock 模式：5h 滚动窗口剩余百分比（0-100）"
+        },
+        "kimiUsage.mockWeeklyRemaining": {
+          "type": "number",
+          "default": 60,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Mock 模式：本周额度剩余百分比（0-100）"
+        },
+        "kimiUsage.mockMonthlyRemaining": {
+          "type": "number",
+          "default": 70,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Mock 模式：赠送额度剩余百分比（0-100）"
+        },
+        "kimiUsage.mockConcurrency": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Mock 模式：实时并发数（0 表示不显示）"
         },
         "kimiUsage.debugMode": {
           "type": "boolean",

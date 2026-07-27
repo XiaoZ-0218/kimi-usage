@@ -1,3 +1,5 @@
+import * as vscode from 'vscode';
+
 export interface UsageSnapshot {
   timestamp: number;
   window5hRemaining: number;
@@ -116,16 +118,21 @@ export class KimiApiClient {
 }
 
 export function generateMockSnapshot(): UsageSnapshot {
+  const cfg = vscode.workspace.getConfiguration('kimiUsage');
   const now = Date.now();
+  const window5hRemaining = cfg.get<number>('mockWindow5hRemaining', 80);
+  const weeklyRemaining = cfg.get<number>('mockWeeklyRemaining', 60);
+  const monthlyRemaining = cfg.get<number>('mockMonthlyRemaining', 70);
+  const concurrency = cfg.get<number>('mockConcurrency', 3);
   return {
     timestamp: now,
     window5hLimit: 100,
-    window5hRemaining: 80,
+    window5hRemaining,
     weeklyLimit: 100,
-    weeklyRemaining: 60,
+    weeklyRemaining,
     monthlyLimit: 100,
-    monthlyRemaining: 70,
-    concurrency: 3,
+    monthlyRemaining,
+    concurrency: concurrency > 0 ? concurrency : undefined,
     concurrencyLimit: 20,
     window5hResetTime: new Date(now + 5 * 60 * 60 * 1000).toISOString(),
     weeklyResetTime: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),

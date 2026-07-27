@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- 精简设置页布局：常用显示/网络设置保持在上半部分，Mock 与调试相关设置整体下移并标记为实验性。
+  - 所有配置项添加 `order` 字段，按 `显示模式 → 状态栏/轮询/API → Mock → 调试` 的顺序排列。
+  - `mockMode` 与所有 `mock*` 系列设置新增 `tags: ["experimental"]` 并改为 `markdownDescription`，明确标注「需先开启 `kimiUsage.debugMode` 才生效」。
+  - `debugMode` 描述同步更新，提示可使用「Kimi Usage: 打开 Kimi 调试输出」命令查看日志。
+
 ## [0.8.5] - 2026-07-23
 
 ### Fixed

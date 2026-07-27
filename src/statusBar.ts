@@ -5,10 +5,11 @@ import { getDisplayModeConfig, getDisplayValue } from './displayMode';
 export class StatusBarManager {
   private item: vscode.StatusBarItem;
   private lastSnapshot: UsageSnapshot | undefined;
+  private hasToken: boolean = false;
 
   constructor() {
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-    this.item.command = 'kimiUsage.openSettings';
+    this.item.command = 'kimiUsage.setToken';
     this.item.show();
   }
 
@@ -18,6 +19,7 @@ export class StatusBarManager {
 
   setSnapshot(snapshot: UsageSnapshot) {
     this.lastSnapshot = snapshot;
+    this.hasToken = true;
     this.render();
   }
 
@@ -35,9 +37,10 @@ export class StatusBarManager {
   setNoToken() {
     const icon = this.getIconPrefix();
     this.item.text = `${icon}KIMI · 点击配置`;
-    this.item.tooltip = '尚未配置 Kimi API Key，点击打开设置';
-    this.item.command = 'kimiUsage.openSettings';
+    this.item.tooltip = '尚未配置 Kimi API Key，点击设置';
+    this.item.command = 'kimiUsage.setToken';
     this.item.backgroundColor = undefined;
+    this.hasToken = false;
   }
 
   private getIconPrefix(): string {
@@ -78,7 +81,7 @@ export class StatusBarManager {
 
     this.item.text = `${icon}KIMI · 5h ${this.pctText(snapshot, '5h')} · 本周 ${this.pctText(snapshot, 'weekly')}${concurrencyText}`;
     this.item.tooltip = this.buildTooltip(snapshot);
-    this.item.command = 'kimiUsage.openSettings';
+    this.item.command = this.hasToken ? 'kimiUsage.openSettings' : 'kimiUsage.setToken';
     this.item.backgroundColor = undefined;
   }
 

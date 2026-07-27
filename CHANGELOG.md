@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Changed
+- 重命名赠送额度相关配置项，统一为"赠送"语义。
+  - `kimiUsage.displayModeMonthly` → `kimiUsage.displayModeBonus`。
+  - `kimiUsage.mockMonthlyRemaining` → `kimiUsage.mockBonusRemaining`。
+  - 旧 key 保留并标记 `markdownDeprecation`，代码内 fallback 读取，**现有用户的 settings.json 仍可生效**。
+  - 建议尽快将 settings.json 中的旧 key 迁移到新 key，后续版本会移除旧 key。
 - 精简设置页布局：常用显示/网络设置保持在上半部分，Mock 与调试相关设置整体下移并标记为实验性。
   - 所有配置项添加 `order` 字段，按 `显示模式 → 状态栏/轮询/API → Mock → 调试` 的顺序排列。
   - `mockMode` 与所有 `mock*` 系列设置新增 `tags: ["experimental"]` 并改为 `markdownDescription`，明确标注「需先开启 `kimiUsage.debugMode` 才生效」。

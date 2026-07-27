@@ -116,7 +116,8 @@ vsce package        # 生成 .vsix 文件
 | `kimiUsage.debugMode` | boolean | false | 调试模式：输出面板记录 API 请求与响应 |
 | `kimiUsage.displayModeWindow5h` | string | `remaining` | 5h 窗口显示模式：remaining / used |
 | `kimiUsage.displayModeWeekly` | string | `remaining` | 本周额度显示模式：remaining / used |
-| `kimiUsage.displayModeMonthly` | string | `remaining` | 赠送额度显示模式：remaining / used |
+| `kimiUsage.displayModeBonus` | string | `remaining` | 赠送额度显示模式：remaining / used |
+| `kimiUsage.displayModeMonthly` | string | — | **已废弃**：由 `displayModeBonus` 替代，仅作兼容保留 |
 
 ## 发布流程
 

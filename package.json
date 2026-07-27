@@ -72,12 +72,19 @@
           "order": 2,
           "description": "本周额度显示模式：remaining（剩余百分比）/ used（已使用百分比）"
         },
-        "kimiUsage.displayModeMonthly": {
+        "kimiUsage.displayModeBonus": {
           "type": "string",
           "enum": ["remaining", "used"],
           "default": "remaining",
           "order": 3,
           "description": "赠送额度显示模式：remaining（剩余百分比）/ used（已使用百分比）"
+        },
+        "kimiUsage.displayModeMonthly": {
+          "type": "string",
+          "enum": ["remaining", "used"],
+          "default": "remaining",
+          "order": 99,
+          "markdownDeprecation": "已重命名为 `#kimiUsage.displayModeBonus#`。此配置项仅作兼容保留，后续版本将移除，请尽快迁移。"
         },
         "kimiUsage.statusBarIcon": {
           "type": "string",
@@ -124,7 +131,7 @@
           "tags": ["experimental"],
           "markdownDescription": "Mock 模式：本周额度剩余百分比（0-100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
         },
-        "kimiUsage.mockMonthlyRemaining": {
+        "kimiUsage.mockBonusRemaining": {
           "type": "number",
           "default": 70,
           "minimum": 0,
@@ -132,6 +139,15 @@
           "order": 10,
           "tags": ["experimental"],
           "markdownDescription": "Mock 模式：赠送额度剩余百分比（0-100）。\n\n⚠️ 需先开启 `#kimiUsage.debugMode#` 才生效。"
+        },
+        "kimiUsage.mockMonthlyRemaining": {
+          "type": "number",
+          "default": 70,
+          "minimum": 0,
+          "maximum": 100,
+          "order": 99,
+          "tags": ["experimental"],
+          "markdownDeprecation": "已重命名为 `#kimiUsage.mockBonusRemaining#`。此配置项仅作兼容保留，后续版本将移除，请尽快迁移。"
         },
         "kimiUsage.mockConcurrency": {
           "type": "number",

@@ -90,8 +90,12 @@ export class StatusBarManager {
 
     // 拼接状态栏文本：被 hidden 的额度整体跳过（含前面的 `·` 分隔符）
     const parts: string[] = ['KIMI'];
-    if (!display5h.hidden) { parts.push(`5h ${display5h.pct}%`); }
-    if (!displayWeekly.hidden) { parts.push(`本周 ${displayWeekly.pct}%`); }
+    if (!display5h.hidden) {
+      parts.push(`${formatCountdownCompact(snapshot.window5hResetTime, false)} ${display5h.pct}%`);
+    }
+    if (!displayWeekly.hidden) {
+      parts.push(`周${formatCountdownCompact(snapshot.weeklyResetTime, true)} ${displayWeekly.pct}%`);
+    }
     this.item.text = `${icon}${parts.join(' · ')}${concurrencyText}`;
 
     this.item.tooltip = this.buildTooltip(snapshot);
@@ -214,6 +218,27 @@ function formatCountdown(targetIso: string | undefined, now: number = Date.now()
   if (minutes > 0 || parts.length === 0) { parts.push(`${minutes}m`); }
 
   return parts.join('');
+}
+
+/**
+ * 状态栏专用紧凑倒计时：
+ * - includeDays=true 时：>1d 显示 Xd，否则按后续粒度
+ * - 否则：>1h 显示 Xh，否则 Xm（最低 0m）
+ * tooltip 的卡片用更详细的 formatCountdown，此处只挑最大粒度的单一单位以保持状态栏文本紧凑
+ */
+function formatCountdownCompact(iso: string | undefined, includeDays: boolean): string {
+  if (!iso) { return '-'; }
+  const target = new Date(iso).getTime();
+  if (Number.isNaN(target)) { return iso; }
+
+  const diff = Math.max(0, target - Date.now());
+  const days = Math.floor(diff / (24 * 60 * 60 * 1000));
+  const hours = Math.floor((diff % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+  const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+
+  if (includeDays && days > 0) { return `${days}d`; }
+  if (hours > 0) { return `${hours}h`; }
+  return `${minutes}m`;
 }
 
 function formatResetTime(iso?: string): string {

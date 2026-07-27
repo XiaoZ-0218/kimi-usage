@@ -4,7 +4,7 @@
 
 ## 项目概述
 
-这是一个 **VSCode 扩展**，在 VSCode 状态栏实时显示 Kimi Code 的 API 用量（5h 滚动窗口、本周额度、赠送额度）。
+这是一个 **VSCode 扩展**，在 VSCode 状态栏实时显示 Kimi Code 的 API 用量（5h 滚动窗口、本周额度）。
 
 - **名称**: `kimi-usage-statusbar`
 - **发布者**: `XiaoZ-0218`
@@ -114,12 +114,10 @@ vsce package        # 生成 .vsix 文件
 | `kimiUsage.apiBaseUrl` | string | `https://api.kimi.com` | API 基础地址 |
 | `kimiUsage.mockMode` | boolean | false | 是否使用模拟数据 |
 | `kimiUsage.debugMode` | boolean | false | 调试模式：输出面板记录 API 请求与响应 |
-| `kimiUsage.displayModeWindow5h` | string | `remaining` | 5h 窗口显示模式：remaining / used |
-| `kimiUsage.displayModeWeekly` | string | `remaining` | 本周额度显示模式：remaining / used |
-| `kimiUsage.displayModeBonus` | string | `remaining` | 赠送额度显示模式：remaining / used |
+| `kimiUsage.displayModeWindow5h` | string | `remaining` | 5h 窗口显示模式：remaining / used / hidden |
+| `kimiUsage.displayModeWeekly` | string | `remaining` | 本周额度显示模式：remaining / used / hidden |
 | `kimiUsage.mockWindow5hRemaining` | number | `80` | Mock 模式：5h 滚动窗口剩余百分比（0-100） |
 | `kimiUsage.mockWeeklyRemaining` | number | `60` | Mock 模式：本周额度剩余百分比（0-100） |
-| `kimiUsage.mockBonusRemaining` | number | `70` | Mock 模式：赠送额度剩余百分比（0-100） |
 | `kimiUsage.mockConcurrency` | number | `3` | Mock 模式：实时并发数（0 表示不显示） |
 
 ## 发布流程

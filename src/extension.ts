@@ -9,7 +9,6 @@ interface AppState {
   context: vscode.ExtensionContext;
   statusBar: StatusBarManager;
   pollTimer: NodeJS.Timeout | undefined;
-  isMock: boolean;
   outputChannel: vscode.OutputChannel;
 }
 
@@ -32,7 +31,6 @@ export function activate(context: vscode.ExtensionContext) {
     context,
     statusBar,
     pollTimer: undefined,
-    isMock: cfg.get<boolean>('mockMode', false),
     outputChannel,
   };
 
@@ -70,11 +68,14 @@ async function refresh(silent: boolean): Promise<void> {
 
   const cfg = vscode.workspace.getConfiguration('kimiUsage');
   const baseUrl = cfg.get<string>('apiBaseUrl', 'https://api.kimi.com');
+  const debugMode = cfg.get<boolean>('debugMode', false);
+  const mockMode = cfg.get<boolean>('mockMode', false);
 
   try {
     let snapshot: UsageSnapshot;
 
-    if (state.isMock) {
+    // Mock 模式仅在 debugMode 开启时生效
+    if (debugMode && mockMode) {
       snapshot = generateMockSnapshot();
     } else {
       const apiKey = await state.context.secrets.get(API_KEY_SECRET);
@@ -82,7 +83,6 @@ async function refresh(silent: boolean): Promise<void> {
         state.statusBar.setNoToken();
         return;
       }
-      const debugMode = cfg.get<boolean>('debugMode', false);
       const client = new KimiApiClient(apiKey, baseUrl, debugMode ? logDebug : undefined);
       snapshot = await client.fetchUsage();
     }
@@ -140,9 +140,18 @@ function openConsole() {
 
 async function toggleMock() {
   if (!state) { return; }
-  state.isMock = !state.isMock;
-  await vscode.workspace.getConfiguration('kimiUsage').update('mockMode', state.isMock, true);
-  vscode.window.showInformationMessage(`Kimi Mock 模式已${state.isMock ? '开启' : '关闭'}`);
+
+  const cfg = vscode.workspace.getConfiguration('kimiUsage');
+  const debugMode = cfg.get<boolean>('debugMode', false);
+
+  if (!debugMode) {
+    vscode.window.showWarningMessage('Mock 模式需要先开启调试模式（debugMode）');
+    return;
+  }
+
+  const newMock = !cfg.get<boolean>('mockMode', false);
+  await cfg.update('mockMode', newMock, true);
+  vscode.window.showInformationMessage(`Kimi Mock 模式已${newMock ? '开启' : '关闭'}`);
   await refresh(false);
 }
 

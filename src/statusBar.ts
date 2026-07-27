@@ -190,7 +190,9 @@ export class StatusBarManager {
     // ── Footer ──
     content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
     content += `<td align="right" style="opacity:0.55">`;
-    content += `[刷新](command:kimiUsage.refresh) · [设置 API Key](command:kimiUsage.setToken) · [打开控制台](command:kimiUsage.openConsole)`;
+    content += `<a href="command:kimiUsage.refresh">刷新</a> · `;
+    content += `<a href="command:kimiUsage.setToken">设置 API Key</a> · `;
+    content += `<a href="command:kimiUsage.openConsole">打开控制台</a>`;
     content += `</td></tr></table>`;
 
     md.appendMarkdown(content);

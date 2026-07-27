@@ -49,7 +49,7 @@ export class StatusBarManager {
     return iconName ? `$(${iconName}) ` : '';
   }
 
-  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'monthly'): string {
+  private getPctValue(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'monthly'): number {
     const modes = getDisplayModeConfig();
     let mode: 'remaining' | 'used';
     switch (type) {
@@ -64,7 +64,25 @@ export class StatusBarManager {
         break;
     }
     const { pct } = getDisplayValue(snapshot, type, mode);
-    return `${pct}%`;
+    return pct;
+  }
+
+  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly' | 'monthly'): string {
+    return `${this.getPctValue(snapshot, type)}%`;
+  }
+
+  /** 根据百分比返回文字颜色：>=50 绿，20-50 黄，<20 红 */
+  private static pctColor(pct: number): vscode.ThemeColor | undefined {
+    if (pct >= 50) { return new vscode.ThemeColor('charts.green'); }
+    if (pct >= 20) { return new vscode.ThemeColor('charts.yellow'); }
+    return new vscode.ThemeColor('charts.red');
+  }
+
+  /** 根据百分比返回背景色（淡色，比文字色浅）：>=50 无色，20-50 淡黄，<20 淡红 */
+  private static pctBgColor(pct: number): vscode.ThemeColor | undefined {
+    if (pct >= 50) { return undefined; }
+    if (pct >= 20) { return new vscode.ThemeColor('statusBarItem.warningBackground'); }
+    return new vscode.ThemeColor('statusBarItem.errorBackground');
   }
 
   private concurrencyText(snapshot: UsageSnapshot): string {
@@ -79,10 +97,14 @@ export class StatusBarManager {
     const concurrency = (snapshot.concurrency !== undefined && snapshot.concurrency > 1) ? this.concurrencyText(snapshot) : '';
     const concurrencyText = concurrency ? ` · 并发 ${concurrency}` : '';
 
+    const pct5h = this.getPctValue(snapshot, '5h');
+    const pctWeekly = this.getPctValue(snapshot, 'weekly');
+
     this.item.text = `${icon}KIMI · 5h ${this.pctText(snapshot, '5h')} · 本周 ${this.pctText(snapshot, 'weekly')}${concurrencyText}`;
     this.item.tooltip = this.buildTooltip(snapshot);
     this.item.command = this.hasToken ? 'kimiUsage.openSettings' : 'kimiUsage.setToken';
-    this.item.backgroundColor = undefined;
+    this.item.color = StatusBarManager.pctColor(pct5h);
+    this.item.backgroundColor = StatusBarManager.pctBgColor(pctWeekly);
   }
 
   private buildTooltip(snapshot: UsageSnapshot | undefined): vscode.MarkdownString {

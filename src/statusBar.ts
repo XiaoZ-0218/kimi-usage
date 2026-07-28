@@ -173,15 +173,19 @@ export class StatusBarManager {
       : '';
     content += renderCard('本周额度', weekly.pct, weekly.value, snapshot.weeklyLimit, resetWeekly, '#dcdcaa');
 
-    content += `\n---\n\n`;
-
-    // ── 并发信息 ──
+    // ── 并发信息（放在分隔线之上）──
     const concurrency = this.concurrencyText(snapshot);
     if (concurrency) {
       content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
       content += `<td align="left"><span style="color:#4ec9b0">▍</span> <strong>实时并发</strong> <span style="opacity:0.5">·</span> ${concurrency}</td>`;
-      content += `</tr></table>\n\n---\n\n`;
+      content += `</tr></table>\n\n`;
     }
+
+    // ── 底部备注：提示点击刷新 ──
+    content += `\n---\n\n`;
+    content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+    content += `<td align="right" style="opacity:0.55">点击状态栏立即刷新</td>`;
+    content += `</tr></table>`;
 
     md.appendMarkdown(content);
     return md;

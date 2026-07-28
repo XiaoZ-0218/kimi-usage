@@ -102,7 +102,8 @@ vsce package        # 生成 .vsix 文件
 - `StatusBarManager` — 封装 `vscode.StatusBarItem`。
 - `setSnapshot()` / `setError()` / `setNoToken()` — 三种状态渲染。
 - 主文本格式：`$(sparkles)KIMI · 5h 80% · 本周 60%`
-- Tooltip 为 Markdown，包含各额度详情、重置时间、倒计时、快捷命令链接。
+- 点击行为：未配置 API Key 时点击打开设置（`setToken`），已配置时点击刷新用量（`refresh`）。
+- Tooltip 为 Markdown，包含各额度详情、重置时间、倒计时，无可点击链接。
 - 工具函数：`formatCountdown()`（`xxdxxhxxm`，为 0 的部分省略）、`formatResetTime()`（`M/D HH:mm`）。
 
 ## 配置项（`contributes.configuration`）

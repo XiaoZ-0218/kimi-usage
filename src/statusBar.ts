@@ -99,7 +99,7 @@ export class StatusBarManager {
     this.item.text = `${icon}${parts.join(' · ')}${concurrencyText}`;
 
     this.item.tooltip = this.buildTooltip(snapshot);
-    this.item.command = this.hasToken ? 'kimiUsage.openSettings' : 'kimiUsage.setToken';
+    this.item.command = this.hasToken ? 'kimiUsage.refresh' : 'kimiUsage.setToken';
     // 颜色始终基于"剩余"百分比，与显示模式无关；隐藏项用另一可见项回退
     const colorPct = !display5h.hidden ? display5h.remainingPct
                    : !displayWeekly.hidden ? displayWeekly.remainingPct
@@ -113,12 +113,10 @@ export class StatusBarManager {
 
   private buildTooltip(snapshot: UsageSnapshot | undefined): vscode.MarkdownString {
     const md = new vscode.MarkdownString();
-    md.isTrusted = true;
     md.supportHtml = true;
 
     if (!snapshot) {
-      md.appendMarkdown('### Kimi Code 用量\n\n- 暂无用量数据\n\n---\n\n');
-      md.appendMarkdown('[刷新](command:kimiUsage.refresh) · [设置 API Key](command:kimiUsage.setToken) · [打开控制台](command:kimiUsage.openConsole)');
+      md.appendMarkdown('### Kimi Code 用量\n\n- 暂无用量数据');
       return md;
     }
 
@@ -184,14 +182,6 @@ export class StatusBarManager {
       content += `<td align="left"><span style="color:#4ec9b0">▍</span> <strong>实时并发</strong> <span style="opacity:0.5">·</span> ${concurrency}</td>`;
       content += `</tr></table>\n\n---\n\n`;
     }
-
-    // ── Footer ──
-    content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
-    content += `<td align="right" style="opacity:0.55">`;
-    content += `<a href="command:kimiUsage.refresh">刷新</a> · `;
-    content += `<a href="command:kimiUsage.setToken">设置 API Key</a> · `;
-    content += `<a href="command:kimiUsage.openConsole">打开控制台</a>`;
-    content += `</td></tr></table>`;
 
     md.appendMarkdown(content);
     return md;

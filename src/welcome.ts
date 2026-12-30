@@ -223,8 +223,8 @@ function getWelcomeHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
       <li>
         <span class="icon">📅</span>
         <div class="text">
-          <strong>本周 / 赠送额度</strong><br>
-          <span>清晰展示周期额度使用进度，提前规划用量</span>
+          <strong>月度共享额度</strong><br>
+          <span>展示月度总额度剩余百分比，tooltip 内同步显示 Code 用量占比与加油包余额</span>
         </div>
       </li>
       <li>
@@ -266,7 +266,7 @@ function getWelcomeHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
         <span class="icon">🔗</span>
         <div class="text">
           <strong>kimiUsage.apiBaseUrl</strong><br>
-          <span>API 基础地址（默认 https://api.kimi.com）</span>
+          <span>API 基础地址（国内 https://api.kimi.com，海外 https://api.kimi.ai）</span>
         </div>
       </li>
     </ul>

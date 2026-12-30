@@ -4,7 +4,7 @@
 
 ## 项目概述
 
-这是一个 **VSCode 扩展**，在 VSCode 状态栏实时显示 Kimi Code 的 API 用量（5h 滚动窗口、本周额度）。
+这是一个 **VSCode 扩展**，在 VSCode 状态栏实时显示 Kimi Code 的 API 用量（5h 滚动窗口、月度共享额度）。
 
 - **名称**: `kimi-usage-statusbar`
 - **发布者**: `XiaoZ-0218`
@@ -92,33 +92,34 @@ vsce package        # 生成 .vsix 文件
 
 ### `src/kimiApi.ts`
 
-- `UsageSnapshot` — 内部统一的数据结构，包含 5h/周/月的剩余量、上限、重置时间。
+- `UsageSnapshot` — 内部统一的数据结构，包含 5h 滚动窗口与月度共享额度的 `usedRatio`、重置时间、月度 Code 已用占比、加油包状态/余额、可选并发信息。
 - `KimiApiClient` — 封装 `fetch()` 调用 `GET {baseUrl}/coding/v1/usages`，Bearer Token 认证。
-- 解析 API 响应，提取 `window.duration === 300`（5 小时）的滚动窗口数据。
-- `generateMockSnapshot()` — 生成固定模拟数据，用于 Mock 模式预览。
+- 优先解析新版 `data.usages`（`limit_5h` / `limit_month_total` / `limit_month_code`）及 `booster_wallet`；`limit_5h` 缺失时回退兼容 `limits` 中 `window.duration === 300` 的滚动窗口数据。
+- 不再使用已取消周限额的旧版 `data.usage` 字段。
+- `generateMockSnapshot()` — 生成模拟数据，用于 Mock 模式预览。
 
 ### `src/statusBar.ts`
 
 - `StatusBarManager` — 封装 `vscode.StatusBarItem`。
 - `setSnapshot()` / `setError()` / `setNoToken()` — 三种状态渲染。
-- 主文本格式：`$(sparkles)KIMI · 5h 80% · 本周 60%`
+- 主文本格式：`$(sparkle) KIMI · 4h 99% · 月14d 74%`
 - 点击行为：未配置 API Key 时点击打开设置（`setToken`），已配置时点击刷新用量（`refresh`）。
-- Tooltip 为 Markdown，包含各额度详情、重置时间、倒计时，无可点击链接。
-- 工具函数：`formatCountdown()`（`xxdxxhxxm`，为 0 的部分省略）、`formatResetTime()`（`M/D HH:mm`）。
+- Tooltip 为 Markdown（HTML + Base64 SVG 进度条，对齐官网已使用视角，自适应深浅色主题），包含总使用量（`Kimi` / `Code` 分段进度条与图例）、Code 用量限额（5 小时用量）、加油包（仅开启或有余额时显示）、可选实时并发、重置倒计时，无可点击链接。
+- 工具函数：`renderOfficialBar()`、`renderSwatch()`、`formatUsedPct()`、`formatCountdown()`、`formatCountdownCompact()`。
 
 ## 配置项（`contributes.configuration`）
 
 | 键 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `kimiUsage.pollIntervalMinutes` | number | 5 | 自动刷新间隔（分钟，范围 1–120） |
-| `kimiUsage.statusBarIcon` | string | `sparkles` | 状态栏图标（VSCode codicon 名称） |
-| `kimiUsage.apiBaseUrl` | string | `https://api.kimi.com` | API 基础地址 |
+| `kimiUsage.statusBarIcon` | string | `sparkle` | 状态栏图标（VSCode codicon 名称） |
+| `kimiUsage.apiBaseUrl` | string | `https://api.kimi.com` | API 基础地址（海外 `https://api.kimi.ai`） |
 | `kimiUsage.mockMode` | boolean | false | 是否使用模拟数据 |
 | `kimiUsage.debugMode` | boolean | false | 调试模式：输出面板记录 API 请求与响应 |
 | `kimiUsage.displayModeWindow5h` | string | `remaining` | 5h 窗口显示模式：remaining / used / hidden |
-| `kimiUsage.displayModeWeekly` | string | `remaining` | 本周额度显示模式：remaining / used / hidden |
+| `kimiUsage.displayModeMonthly` | string | `remaining` | 月度共享额度显示模式：remaining / used / hidden |
 | `kimiUsage.mockWindow5hRemaining` | number | `80` | Mock 模式：5h 滚动窗口剩余百分比（0-100） |
-| `kimiUsage.mockWeeklyRemaining` | number | `60` | Mock 模式：本周额度剩余百分比（0-100） |
+| `kimiUsage.mockMonthlyRemaining` | number | `74` | Mock 模式：月度共享额度剩余百分比（0-100） |
 | `kimiUsage.mockConcurrency` | number | `3` | Mock 模式：实时并发数（0 表示不显示） |
 
 ## 发布流程

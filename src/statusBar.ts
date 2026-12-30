@@ -49,14 +49,10 @@ export class StatusBarManager {
     return iconName ? `$(${iconName}) ` : '';
   }
 
-  private getDisplay(snapshot: UsageSnapshot, type: '5h' | 'weekly') {
+  private getDisplay(snapshot: UsageSnapshot, type: '5h' | 'monthly') {
     const modes = getDisplayModeConfig();
-    const mode = type === '5h' ? modes.window5h : modes.weekly;
+    const mode = type === '5h' ? modes.window5h : modes.monthly;
     return getDisplayValue(snapshot, type, mode);
-  }
-
-  private pctText(snapshot: UsageSnapshot, type: '5h' | 'weekly'): string {
-    return `${this.getDisplay(snapshot, type).pct}%`;
   }
 
   /** 根据百分比返回文字颜色：>=50 绿，20-50 黄，<20 红 */
@@ -86,15 +82,15 @@ export class StatusBarManager {
     const concurrencyText = concurrency ? ` · 并发 ${concurrency}` : '';
 
     const display5h = this.getDisplay(snapshot, '5h');
-    const displayWeekly = this.getDisplay(snapshot, 'weekly');
+    const displayMonthly = this.getDisplay(snapshot, 'monthly');
 
     // 拼接状态栏文本：被 hidden 的额度整体跳过（含前面的 `·` 分隔符）
     const parts: string[] = ['KIMI'];
     if (!display5h.hidden) {
       parts.push(`${formatCountdownCompact(snapshot.window5hResetTime, false)} ${display5h.pct}%`);
     }
-    if (!displayWeekly.hidden) {
-      parts.push(`周${formatCountdownCompact(snapshot.weeklyResetTime, true)} ${displayWeekly.pct}%`);
+    if (!displayMonthly.hidden) {
+      parts.push(`月${formatCountdownCompact(snapshot.monthlyResetTime, true)} ${displayMonthly.pct}%`);
     }
     this.item.text = `${icon}${parts.join(' · ')}${concurrencyText}`;
 
@@ -102,10 +98,10 @@ export class StatusBarManager {
     this.item.command = this.hasToken ? 'kimiUsage.refresh' : 'kimiUsage.setToken';
     // 颜色始终基于"剩余"百分比，与显示模式无关；隐藏项用另一可见项回退
     const colorPct = !display5h.hidden ? display5h.remainingPct
-                   : !displayWeekly.hidden ? displayWeekly.remainingPct
+                   : !displayMonthly.hidden ? displayMonthly.remainingPct
                    : undefined;
     this.item.color = colorPct === undefined ? undefined : StatusBarManager.pctColor(colorPct);
-    const bgPct = !displayWeekly.hidden ? displayWeekly.remainingPct
+    const bgPct = !displayMonthly.hidden ? displayMonthly.remainingPct
                 : !display5h.hidden ? display5h.remainingPct
                 : undefined;
     this.item.backgroundColor = bgPct === undefined ? undefined : StatusBarManager.pctBgColor(bgPct);
@@ -122,7 +118,7 @@ export class StatusBarManager {
 
     // Tooltip 始终按"剩余"显示，不受 displayMode 配置影响
     const window5h = getDisplayValue(snapshot, '5h', 'remaining');
-    const weekly = getDisplayValue(snapshot, 'weekly', 'remaining');
+    const monthly = getDisplayValue(snapshot, 'monthly', 'remaining');
 
     // ── 进度条：▰ / ▱ ──
     const BAR_W = 16;
@@ -142,13 +138,13 @@ export class StatusBarManager {
     };
 
     // ── 渲染一张额度卡片 ──
-    const renderCard = (label: string, pct: number, remaining: number, limit: number, resetText: string, accent: string): string => {
+    const renderCard = (label: string, pct: number, meta: string[], resetText: string, accent: string): string => {
       const color = pctBarColor(pct);
-      const remainingText = limit > 0
-        ? `<span style="opacity:0.7">${remaining}/${limit} ${window5h.label}</span>`
-        : '';
+      const metaItems = [...meta, resetText].filter(Boolean)
+        .map((text) => `<span style="opacity:0.7">${text}</span>`)
+        .join(' <span style="opacity:0.5">·</span> ');
       return `<table width="100%" cellspacing="0" cellpadding="0">` +
-        `<tr><td align="left" style="padding:6px 6px 2px 6px"><span style="color:${accent}">▍</span> <strong>${label}</strong> <span style="opacity:0.5">·</span> ${remainingText} <span style="opacity:0.5">·</span> <span style="opacity:0.7">${resetText}</span></td></tr>` +
+        `<tr><td align="left" style="padding:6px 6px 2px 6px"><span style="color:${accent}">▍</span> <strong>${label}</strong> <span style="opacity:0.5">·</span> ${metaItems}</td></tr>` +
         `<tr><td align="left" style="padding:0px 6px 6px 6px;font-family:Consolas,Menlo,monospace">${progressBar(pct, color)}&nbsp;&nbsp;<span style="color:${color}"><strong>${pct}%</strong></span></td></tr>` +
         `</table>`;
     };
@@ -165,13 +161,35 @@ export class StatusBarManager {
     const reset5h = snapshot.window5hResetTime
       ? `${formatCountdown(snapshot.window5hResetTime)} 后重置`
       : '';
-    content += renderCard('5h 滚动窗口', window5h.pct, window5h.value, snapshot.window5hLimit, reset5h, '#9cdcfe');
+    content += renderCard(
+      '5h 滚动窗口',
+      window5h.pct,
+      [`${window5h.label} ${formatRatioPct(window5h.remainingRatio)}`],
+      reset5h,
+      '#9cdcfe'
+    );
 
-    // ── 本周额度卡片 ──
-    const resetWeekly = snapshot.weeklyResetTime
-      ? `${formatCountdown(snapshot.weeklyResetTime)} 后重置`
+    // ── 月度共享额度卡片 ──
+    const resetMonthly = snapshot.monthlyResetTime
+      ? `${formatCountdown(snapshot.monthlyResetTime)} 后重置`
       : '';
-    content += renderCard('本周额度', weekly.pct, weekly.value, snapshot.weeklyLimit, resetWeekly, '#dcdcaa');
+    const monthlyMeta = [`${monthly.label} ${formatRatioPct(monthly.remainingRatio)}`];
+    if (snapshot.monthlyCodeUsedRatio !== undefined) {
+      monthlyMeta.push(`Code 已用 ${formatRatioPct(snapshot.monthlyCodeUsedRatio)}`);
+    }
+    content += renderCard('月度共享额度', monthly.pct, monthlyMeta, resetMonthly, '#dcdcaa');
+
+    // ── 加油包信息（仅开启或有余额时显示）──
+    const boosterBalance = snapshot.boosterBalanceCents ?? 0;
+    if (snapshot.boosterEnabled || boosterBalance > 0) {
+      const symbol = snapshot.boosterCurrency === 'CNY' || !snapshot.boosterCurrency
+        ? '¥'
+        : `${snapshot.boosterCurrency} `;
+      const statusText = snapshot.boosterEnabled ? '已开启' : '未开启';
+      content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+      content += `<td align="left"><span style="color:#c586c0">▍</span> <strong>加油包</strong> <span style="opacity:0.5">·</span> ${statusText} <span style="opacity:0.5">·</span> 余额 ${symbol}${(boosterBalance / 100).toFixed(2)}</td>`;
+      content += `</tr></table>\n\n`;
+    }
 
     // ── 并发信息（放在分隔线之上）──
     const concurrency = this.concurrencyText(snapshot);
@@ -190,6 +208,11 @@ export class StatusBarManager {
     md.appendMarkdown(content);
     return md;
   }
+}
+
+function formatRatioPct(ratio: number): string {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  return `${(clamped * 100).toFixed(1)}%`;
 }
 
 function formatCountdown(targetIso: string | undefined, now: number = Date.now()): string {
@@ -233,11 +256,4 @@ function formatCountdownCompact(iso: string | undefined, includeDays: boolean): 
   if (includeDays && days > 0) { return `${days}d`; }
   if (hours > 0) { return `${hours}h`; }
   return `${minutes}m`;
-}
-
-function formatResetTime(iso?: string): string {
-  if (!iso) { return '-'; }
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) { return iso; }
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

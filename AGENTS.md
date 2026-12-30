@@ -104,8 +104,8 @@ vsce package        # 生成 .vsix 文件
 - `setSnapshot()` / `setError()` / `setNoToken()` — 三种状态渲染。
 - 主文本格式：`$(sparkle) KIMI · 4h 99% · 月14d 74%`
 - 点击行为：未配置 API Key 时点击打开设置（`setToken`），已配置时点击刷新用量（`refresh`）。
-- Tooltip 为 Markdown（HTML 卡片），包含 5h 滚动窗口、月度共享额度（含 Code 已用占比）、加油包（仅开启或有余额时显示）、可选实时并发、重置倒计时，无可点击链接。
-- 工具函数：`formatRatioPct()`、`formatCountdown()`、`formatCountdownCompact()`。
+- Tooltip 为 Markdown（HTML + Base64 SVG 进度条，对齐官网已使用视角，自适应深浅色主题），包含总使用量（`Kimi` / `Code` 分段进度条与图例）、Code 用量限额（5 小时用量）、加油包（仅开启或有余额时显示）、可选实时并发、重置倒计时，无可点击链接。
+- 工具函数：`renderOfficialBar()`、`renderSwatch()`、`formatUsedPct()`、`formatCountdown()`、`formatCountdownCompact()`。
 
 ## 配置项（`contributes.configuration`）
 

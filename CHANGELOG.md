@@ -6,7 +6,7 @@
 - 适配 Kimi Code 新版 `/coding/v1/usages` 响应（取消周限额、改为月度共享额度池）：
   - 优先解析新版 `usages.limit_5h` / `usages.limit_month_total` / `usages.limit_month_code`（`used_ratio` 比例），5h 缺失时回退兼容旧版 `limits`，不再读取已失效的旧版 `usage` 字段。
   - 状态栏与 Tooltip 从「本周额度」更新为「月度共享额度」（状态栏前缀 `月<倒计时>`，如 `月14d 74%`）。
-  - Tooltip 卡片升级为像素级圆角 SVG 进度条（含 25% / 50% / 75% 刻度线，精确百分比保留 1 位小数）；月度共享额度支持「剩余 / Code 已用 / 其他已用」分段着色与对应图例。
+  - Tooltip 卡片对齐官网样式（已使用视角，自适应深浅色主题）：上方展示「总使用量」圆角分段 SVG 进度条（`Kimi` / `Code` 分段留白 + 对应圆角方块图例），下方展示「Code 用量限额 · 5 小时用量」，倒计时格式为 `14d 19h 27min后重置`。
   - 配置项 `kimiUsage.displayModeWeekly` / `kimiUsage.mockWeeklyRemaining` 重命名为 `kimiUsage.displayModeMonthly` / `kimiUsage.mockMonthlyRemaining`（默认 `74`）。
   - 补充海外 API 地址说明（`https://api.kimi.ai`），并同步更新 `welcome.ts`、`README.md` 与 `AGENTS.md`。
 

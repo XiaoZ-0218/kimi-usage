@@ -6,14 +6,21 @@ export class StatusBarManager {
   private item: vscode.StatusBarItem;
   private lastSnapshot: UsageSnapshot | undefined;
   private hasToken: boolean = false;
+  private themeListener: vscode.Disposable;
 
   constructor() {
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
     this.item.command = 'kimiUsage.setToken';
     this.item.show();
+    this.themeListener = vscode.window.onDidChangeActiveColorTheme(() => {
+      if (this.lastSnapshot) {
+        this.item.tooltip = this.buildTooltip(this.lastSnapshot);
+      }
+    });
   }
 
   dispose() {
+    this.themeListener.dispose();
     this.item.dispose();
   }
 
@@ -116,103 +123,74 @@ export class StatusBarManager {
       return md;
     }
 
-    // Tooltip 始终按"剩余"显示，不受 displayMode 配置影响
-    const window5h = getDisplayValue(snapshot, '5h', 'remaining');
-    const monthly = getDisplayValue(snapshot, 'monthly', 'remaining');
+    const window5h = getDisplayValue(snapshot, '5h', 'used');
+    const monthly = getDisplayValue(snapshot, 'monthly', 'used');
 
-    // ── 百分比颜色：>=60 绿，>=30 黄，<30 红 ──
-    const pctBarColor = (pct: number): string => {
-      if (pct >= 60) { return '#3fb950'; }
-      if (pct >= 30) { return '#d29922'; }
-      return '#f85149';
-    };
+    const isLight =
+      vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Light ||
+      vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.HighContrastLight;
+    const trackColor = isLight ? '#ebebef' : '#888888';
+    const trackOpacity = isLight ? 1 : 0.22;
+    const kimiColor = isLight ? '#18181b' : '#e4e4e7';
+    const codeColor = isLight ? '#0a7aff' : '#2b8aff';
+    const window5hColor = window5h.usedRatio >= 0.95 ? '#f85149'
+                        : window5h.usedRatio >= 0.8 ? '#d29922'
+                        : codeColor;
 
-    // ── 渲染一张额度卡片（SVG 精细圆角进度条 + 占比图例）──
-    const renderCard = (
-      label: string,
-      pct: number,
-      remainingRatio: number,
-      segments: ProgressSegment[],
-      legend: string[],
-      resetText: string,
-      accent: string
-    ): string => {
-      const color = pctBarColor(pct);
-      const resetHtml = resetText
-        ? ` <span style="opacity:0.5">·</span> <span style="opacity:0.7">${resetText}</span>`
-        : '';
-      const pctText = formatRatioPct(remainingRatio);
-      const barHtml = renderProgressBar(segments, pctText);
-      const legendHtml = legend.length > 0
-        ? `<tr><td colspan="2" align="left" style="padding:0px 6px 6px 6px;font-size:11px;opacity:0.78">${legend.join(' <span style="opacity:0.5">·</span> ')}</td></tr>`
-        : '';
-      return `<table width="100%" cellspacing="0" cellpadding="0">` +
-        `<tr><td colspan="2" align="left" style="padding:6px 6px 3px 6px"><span style="color:${accent}">▍</span> <strong>${label}</strong>${resetHtml}</td></tr>` +
-        `<tr>` +
-        `<td align="left" valign="middle" style="padding:0px 6px 3px 6px">${barHtml}</td>` +
-        `<td align="right" valign="middle" style="padding:0px 6px 3px 2px;font-family:Consolas,Menlo,monospace;white-space:nowrap"><span style="color:${color}"><strong>${pctText}</strong></span></td>` +
-        `</tr>` +
-        legendHtml +
-        `</table>`;
-    };
+    // ── 月度总使用量（对齐官网样式：已使用进度 + Kimi / Code 分段）──
+    const monthlyTotalText = formatUsedPct(monthly.usedRatio, 2);
+    const monthlySegments: ProgressSegment[] = [];
+    const monthlyLegend: string[] = [];
 
-    const dot = (color: string, opacity = 1): string =>
-      `<span style="color:${color};opacity:${opacity}">●</span>`;
-
-    // ── 标题行 ──
-    const now = new Date().toLocaleString('zh-CN', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    let content = '';
-    content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
-    content += `<td align="left"><strong>KIMI · 配额面板</strong></td>`;
-    content += `<td align="right" style="opacity:0.55">更新于 ${now}</td>`;
-    content += `</tr></table>\n\n---\n\n`;
-
-    // ── 5h 滚动窗口卡片 ──
-    const reset5h = snapshot.window5hResetTime
-      ? `${formatCountdown(snapshot.window5hResetTime)} 后重置`
-      : '';
-    const color5h = pctBarColor(window5h.pct);
-    content += renderCard(
-      '5h 滚动窗口',
-      window5h.pct,
-      window5h.remainingRatio,
-      [{ ratio: window5h.remainingRatio, color: color5h }],
-      [
-        `${dot(color5h)} 剩余 ${formatRatioPct(window5h.remainingRatio)}`,
-        `已用 ${formatRatioPct(window5h.usedRatio)}`,
-      ],
-      reset5h,
-      '#9cdcfe'
-    );
-
-    // ── 月度共享额度卡片（剩余 + Code 已用 + 其他已用分段展示）──
-    const resetMonthly = snapshot.monthlyResetTime
-      ? `${formatCountdown(snapshot.monthlyResetTime)} 后重置`
-      : '';
-    const colorMonthly = pctBarColor(monthly.pct);
-    const monthlySegments: ProgressSegment[] = [{ ratio: monthly.remainingRatio, color: colorMonthly }];
-    const monthlyLegend: string[] = [`${dot(colorMonthly)} 剩余 ${formatRatioPct(monthly.remainingRatio)}`];
     if (snapshot.monthlyCodeUsedRatio !== undefined) {
       const codeRatio = Math.min(monthly.usedRatio, Math.max(0, snapshot.monthlyCodeUsedRatio));
-      const otherRatio = Math.max(0, monthly.usedRatio - codeRatio);
-      monthlySegments.push({ ratio: codeRatio, color: '#58a6ff', opacity: 0.72 });
-      monthlyLegend.push(`${dot('#58a6ff', 0.85)} Code ${formatRatioPct(codeRatio)}`);
-      if (otherRatio >= 0.0005) {
-        monthlySegments.push({ ratio: otherRatio, color: '#8b949e', opacity: 0.45 });
-        monthlyLegend.push(`${dot('#8b949e', 0.75)} 其他 ${formatRatioPct(otherRatio)}`);
+      const kimiRatio = Math.max(0, monthly.usedRatio - codeRatio);
+      if (kimiRatio >= 0.0001) {
+        monthlySegments.push({ ratio: kimiRatio, color: kimiColor });
+        monthlyLegend.push(`${renderSwatch(kimiColor)}&nbsp;Kimi&nbsp;<span style="opacity:0.65">${formatUsedPct(kimiRatio, 2)}</span>`);
+      }
+      if (codeRatio >= 0.0001) {
+        monthlySegments.push({ ratio: codeRatio, color: codeColor });
+        monthlyLegend.push(`${renderSwatch(codeColor)}&nbsp;Code&nbsp;<span style="opacity:0.65">${formatUsedPct(codeRatio, 2)}</span>`);
       }
     } else {
-      monthlyLegend.push(`已用 ${formatRatioPct(monthly.usedRatio)}`);
+      monthlySegments.push({ ratio: monthly.usedRatio, color: codeColor });
     }
-    content += renderCard(
-      '月度共享额度',
-      monthly.pct,
-      monthly.remainingRatio,
-      monthlySegments,
-      monthlyLegend,
-      resetMonthly,
-      '#dcdcaa'
+
+    const resetMonthly = snapshot.monthlyResetTime
+      ? `${formatCountdown(snapshot.monthlyResetTime)}后重置`
+      : '';
+    const monthlyBar = renderOfficialBar(monthlySegments, trackColor, trackOpacity, `总使用量 ${monthlyTotalText}`);
+
+    let content = '';
+    content += `<table width="100%" cellspacing="0" cellpadding="0">`;
+    content += `<tr><td colspan="2" align="left" style="padding:4px 4px 6px 4px">总使用量&nbsp;<strong>${monthlyTotalText}</strong></td></tr>`;
+    content += `<tr><td colspan="2" align="left" style="padding:0px 4px 6px 4px">${monthlyBar}</td></tr>`;
+    content += `<tr>`;
+    content += `<td align="left" valign="middle" style="padding:0px 4px 4px 4px;font-size:12px;opacity:0.85">${monthlyLegend.join('&nbsp;&nbsp;&nbsp;')}</td>`;
+    content += `<td align="right" valign="middle" style="padding:0px 4px 4px 12px;font-size:12px;opacity:0.6;white-space:nowrap">${resetMonthly}</td>`;
+    content += `</tr></table>\n\n---\n\n`;
+
+    // ── Code 用量限额 · 5 小时用量 ──
+    const window5hText = `${window5h.pct}%`;
+    const reset5h = snapshot.window5hResetTime
+      ? `${formatCountdown(snapshot.window5hResetTime)}后重置`
+      : '';
+    const bar5h = renderOfficialBar(
+      [{ ratio: window5h.usedRatio, color: window5hColor }],
+      trackColor,
+      trackOpacity,
+      `5 小时用量 ${window5hText}`
     );
+
+    content += `<table width="100%" cellspacing="0" cellpadding="0">`;
+    content += `<tr><td colspan="2" align="left" style="padding:4px 4px 4px 4px"><strong>Code 用量限额</strong></td></tr>`;
+    content += `<tr>`;
+    content += `<td align="left" valign="middle" style="padding:0px 4px 6px 4px;font-size:12px">5 小时用量&nbsp;<strong>${window5hText}</strong></td>`;
+    content += `<td align="right" valign="middle" style="padding:0px 4px 6px 12px;font-size:12px;opacity:0.6;white-space:nowrap">${reset5h}</td>`;
+    content += `</tr>`;
+    content += `<tr><td colspan="2" align="left" style="padding:0px 4px 4px 4px">${bar5h}</td></tr>`;
+    content += `</table>`;
 
     // ── 加油包信息（仅开启或有余额时显示）──
     const boosterBalance = snapshot.boosterBalanceCents ?? 0;
@@ -221,23 +199,25 @@ export class StatusBarManager {
         ? '¥'
         : `${snapshot.boosterCurrency} `;
       const statusText = snapshot.boosterEnabled ? '已开启' : '未开启';
-      content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
-      content += `<td align="left"><span style="color:#c586c0">▍</span> <strong>加油包</strong> <span style="opacity:0.5">·</span> ${statusText} <span style="opacity:0.5">·</span> 余额 ${symbol}${(boosterBalance / 100).toFixed(2)}</td>`;
-      content += `</tr></table>\n\n`;
+      content += `\n\n<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+      content += `<td align="left" style="padding:2px 4px 0px 4px;font-size:12px">${renderSwatch('#c586c0')}&nbsp;<strong>加油包</strong>&nbsp;<span style="opacity:0.55">·</span>&nbsp;${statusText}&nbsp;<span style="opacity:0.55">·</span>&nbsp;余额 ${symbol}${(boosterBalance / 100).toFixed(2)}</td>`;
+      content += `</tr></table>`;
     }
 
-    // ── 并发信息（放在分隔线之上）──
+    // ── 并发信息 ──
     const concurrency = this.concurrencyText(snapshot);
     if (concurrency) {
-      content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
-      content += `<td align="left"><span style="color:#4ec9b0">▍</span> <strong>实时并发</strong> <span style="opacity:0.5">·</span> ${concurrency}</td>`;
-      content += `</tr></table>\n\n`;
+      content += `\n\n<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
+      content += `<td align="left" style="padding:2px 4px 0px 4px;font-size:12px">${renderSwatch('#4ec9b0')}&nbsp;<strong>实时并发</strong>&nbsp;<span style="opacity:0.55">·</span>&nbsp;${concurrency}</td>`;
+      content += `</tr></table>`;
     }
 
-    // ── 底部备注：提示点击刷新 ──
-    content += `\n---\n\n`;
+    // ── 底部备注：更新时间与刷新提示 ──
+    const now = new Date().toLocaleString('zh-CN', { hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    content += `\n\n---\n\n`;
     content += `<table width="100%" cellspacing="0" cellpadding="0"><tr>`;
-    content += `<td align="right" style="opacity:0.55">点击状态栏立即刷新</td>`;
+    content += `<td align="left" style="padding:0px 4px;font-size:11px;opacity:0.5">更新于 ${now}</td>`;
+    content += `<td align="right" style="padding:0px 4px;font-size:11px;opacity:0.5">点击状态栏立即刷新</td>`;
     content += `</tr></table>`;
 
     md.appendMarkdown(content);
@@ -248,45 +228,58 @@ export class StatusBarManager {
 interface ProgressSegment {
   ratio: number;
   color: string;
-  opacity?: number;
 }
 
-/** 生成像素级圆角 SVG 进度条（Base64 Data URI），兼容深浅色主题与各平台字体 */
-function renderProgressBar(segments: ProgressSegment[], alt: string): string {
-  const width = 220;
-  const height = 8;
-  const radius = 4;
-  let offset = 0;
-  const rects = segments
-    .filter((s) => s.ratio > 0)
-    .map((s) => {
-      const clamped = Math.max(0, Math.min(1, s.ratio));
-      const segW = Math.min(width - offset, +(clamped * width).toFixed(2));
-      const x = +offset.toFixed(2);
-      offset += segW;
-      const opacity = s.opacity ?? 1;
-      return `<rect x="${x}" y="0" width="${segW}" height="${height}" fill="${s.color}" fill-opacity="${opacity}"/>`;
-    })
-    .join('');
-  // 25% / 50% / 75% 刻度线（叠加在填充层上方，方便肉眼估读比例）
-  const ticks = [0.25, 0.5, 0.75]
-    .map((t) => `<rect x="${+(width * t - 0.5).toFixed(1)}" y="0" width="1" height="${height}" fill="#000000" fill-opacity="0.18"/>`)
-    .join('');
+/** 生成对齐官网风格的圆角分段 SVG 进度条（已使用视角，段间留白） */
+function renderOfficialBar(
+  segments: ProgressSegment[],
+  trackColor: string,
+  trackOpacity: number,
+  alt: string
+): string {
+  const width = 280;
+  const height = 7;
+  const radius = 3.5;
+  const segRadius = 2;
+  const gap = 2;
+  const visible = segments.filter((s) => s.ratio > 0);
+  let cursor = 0;
+
+  const rects = visible.map((s, i) => {
+    const clamped = Math.max(0, Math.min(1, s.ratio));
+    const rawW = clamped * width;
+    const isAfterPrev = i > 0;
+    const x = +(cursor + (isAfterPrev ? gap : 0)).toFixed(2);
+    const available = Math.max(0, width - x);
+    const segW = +Math.min(available, Math.max(2.5, rawW - (isAfterPrev ? gap : 0))).toFixed(2);
+    cursor += rawW;
+    if (segW <= 0) { return ''; }
+    return `<rect x="${x}" y="0" width="${segW}" height="${height}" rx="${segRadius}" fill="${s.color}"/>`;
+  }).join('');
+
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
     `<defs><clipPath id="r"><rect width="${width}" height="${height}" rx="${radius}"/></clipPath></defs>` +
     `<g clip-path="url(#r)">` +
-    `<rect width="${width}" height="${height}" fill="#888888" fill-opacity="0.2"/>` +
+    `<rect width="${width}" height="${height}" fill="${trackColor}" fill-opacity="${trackOpacity}"/>` +
     rects +
-    ticks +
     `</g></svg>`;
   const base64 = Buffer.from(svg).toString('base64');
   return `<img src="data:image/svg+xml;base64,${base64}" width="${width}" height="${height}" alt="${alt}"/>`;
 }
 
-function formatRatioPct(ratio: number): string {
+/** 生成官网图例用的小圆角方块 */
+function renderSwatch(color: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">` +
+    `<rect width="8" height="8" rx="2" fill="${color}"/></svg>`;
+  const base64 = Buffer.from(svg).toString('base64');
+  return `<img src="data:image/svg+xml;base64,${base64}" width="8" height="8" alt=""/>`;
+}
+
+function formatUsedPct(ratio: number, decimals: number): string {
   const clamped = Math.max(0, Math.min(1, ratio));
-  return `${(clamped * 100).toFixed(1)}%`;
+  return `${(clamped * 100).toFixed(decimals).replace(/\.?0+$/, '')}%`;
 }
 
 function formatCountdown(targetIso: string | undefined, now: number = Date.now()): string {
@@ -306,9 +299,9 @@ function formatCountdown(targetIso: string | undefined, now: number = Date.now()
   const parts: string[] = [];
   if (days > 0) { parts.push(`${days}d`); }
   if (hours > 0) { parts.push(`${hours}h`); }
-  if (minutes > 0 || parts.length === 0) { parts.push(`${minutes}m`); }
+  if (minutes > 0 || parts.length === 0) { parts.push(`${minutes}min`); }
 
-  return parts.join('');
+  return parts.join(' ');
 }
 
 /**

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-30
+
 ### Changed
 - 适配 Kimi Code 新版 `/coding/v1/usages` 响应（取消周限额、改为月度共享额度池）：
   - 优先解析新版 `usages.limit_5h` / `usages.limit_month_total` / `usages.limit_month_code`（`used_ratio` 比例），5h 缺失时回退兼容旧版 `limits`，不再读取已失效的旧版 `usage` 字段。
